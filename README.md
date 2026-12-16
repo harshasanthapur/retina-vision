@@ -1,0 +1,172 @@
+<p align="center">
+  <img src="media/banner.png" alt="Retina: label, train and deploy computer-vision models on your own GPU" width="100%">
+</p>
+
+<p align="center">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white">
+  <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white">
+  <img alt="YOLO" src="https://img.shields.io/badge/Ultralytics-YOLO11-111F68">
+  <img alt="SAM" src="https://img.shields.io/badge/Segment%20Anything-SAM-7C3AED">
+  <img alt="CUDA" src="https://img.shields.io/badge/GPU-CUDA-76B900?logo=nvidia&logoColor=white">
+</p>
+
+**Retina** is a self-hosted, no-code platform for computer vision that I designed and built end to end: label images,
+train YOLO models on your own GPU, see exactly where a model fails, test it live, and export it for edge devices.
+
+<p align="center">
+  <img src="media/preview.gif" alt="Live pill counting, one-click Magic labelling, and tracing a crack with a dragged box" width="520"><br>
+  <b>▶ Watch the demo:</b> <a href="media/retina_demo_square.mp4">1-minute cut</a> · <a href="media/retina_demo.mp4">full 80-second tour</a>
+</p>
+
+> **About this repository.** This is the public showcase: what Retina does, how it works and what it looks like.
+> The source code is kept in a private repository. If you are a recruiter, hiring manager or potential collaborator
+> and would like a code walkthrough or read access, open an issue here or message me on LinkedIn.
+
+## Highlights
+
+- **Magic labelling:** click an object and Segment Anything traces it as a box, outline or rotated box. Thin objects such as cracks are better served by a dragged box, so both work.
+- **Label by text:** no model yet? Type "person" or "parcel" and YOLO-World + SAM find and outline them.
+- **Distributed training:** YOLO11 / YOLOv8 on GPU workers (local or cloud) over a small HTTP job protocol, with live metrics and automatic recovery when a worker disappears.
+- **Evaluation that explains itself:** per-class accuracy, a confusion matrix at the deployment threshold, the recommended confidence threshold, speed and model size.
+- **Images to review:** the model's actual mistakes, labels vs predictions, one click from the editor.
+- **Live test:** webcam or video in the browser, detections drawn in real time.
+- **Edge export:** ONNX, TensorRT, OpenVINO, NCNN, TFLite and a Hailo-8 compile bundle.
+
+## Screenshots
+
+<p align="center"><img src="media/projects.png" alt="Projects overview" width="100%"></p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="media/label.png" alt="Labelling editor"><br><b>Label</b>: boxes, outlines and rotated boxes, hotkeys, review of auto-labels.</td>
+    <td width="50%"><img src="media/train.png" alt="Training dashboard"><br><b>Train</b>: live mAP, precision, recall and loss per epoch, with a plain-language verdict.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="media/autolabel.png" alt="Auto-labelling"><br><b>Auto-label</b>: with your own model, or by text prompt (YOLO-World + SAM).</td>
+    <td width="50%"><img src="media/export.png" alt="Models and export"><br><b>Test & deploy</b>: versions, test on any image, export for edge devices.</td>
+  </tr>
+</table>
+
+<p align="center"><img src="media/evaluate.png" alt="Evaluation" width="100%"><br>
+<b>Evaluate</b>: recommended threshold, speed, size, per-class accuracy and a confusion matrix at the deployment threshold.</p>
+
+<p align="center"><img src="media/gallery.png" alt="Images to review" width="100%"><br>
+<b>Images to review</b>: labels in white, predictions dashed (green correct, red false alarm, amber wrong class).</p>
+
+<table>
+  <tr>
+    <td width="58%"><img src="media/magic.png" alt="Magic labelling"><br><b>Magic labelling</b>: one click, Segment Anything traces it.</td>
+    <td width="42%"><img src="media/live.png" alt="Live test"><br><b>Live test</b>: each frame drawn with its own detections.</td>
+  </tr>
+</table>
+
+## Example projects
+
+One click creates a ready-to-explore project from a small public dataset, with a trained model, images left for the
+Magic tool and a demo video for the Live test.
+
+<p align="center"><img src="media/examples.png" alt="Example projects" width="100%"></p>
+
+<table>
+  <tr><th></th><th>Pill inspection</th><th>Parcel picking</th><th>Crack inspection</th></tr>
+  <tr><td><b>Magic</b></td>
+    <td><img src="media/ex_pills_magic.png" alt="One click on a pill gives a box"><br>One click → box</td>
+    <td><img src="media/ex_parcels_magic.png" alt="One click on a parcel gives a rotated box"><br>One click → rotated box</td>
+    <td><img src="media/ex_cracks_magic.png" alt="A dragged box traces a crack"><br>Drag a box → crack outline</td></tr>
+  <tr><td><b>Live</b></td>
+    <td><img src="media/ex_pills_live.png" alt="Pills counted live"><br>Pills counted live</td>
+    <td><img src="media/ex_parcels_live.png" alt="Parcels with rotated boxes"><br>Parcels on a conveyor</td>
+    <td>See the demo video</td></tr>
+</table>
+
+<p align="center"><img src="media/ex_pills_review.png" alt="Images to review for the pill model" width="100%"><br>
+A coin and a bottle cap taken for pills: exactly the images to label more of before retraining.</p>
+
+| Example | Use case | Result after a 15-epoch run on a GTX 1650 |
+|---|---|---|
+| Pill inspection | Pharma QC: find and count pills | 94% mAP50 |
+| Parcel picking | Logistics robotics: position and angle of each parcel | 69% mAP50 |
+| Crack inspection | Infrastructure: trace cracks in walls and roads | 54% box / 20% outline mAP50 (thin cracks are hard) |
+
+## Features
+
+| Area | What you can do |
+|---|---|
+| **Projects** | Object detection (boxes), instance segmentation (outlines) or rotated boxes (OBB: position + angle) |
+| **Dataset** | Drag-and-drop upload, folders, status filters, bulk actions, export as COCO / YOLO / Pascal VOC |
+| **Labelling** | **Magic tool**: click an object, or drag a box around thin ones, and SAM (Segment Anything) traces it as an outline, box or rotated box; more clicks refine, Alt+click excludes. Plus box, polygon and rotated-box tools, zoom/pan, move/reshape, hotkeys for classes and tools, "no objects" images as negatives |
+| **Classes** | Add, rename, recolour, merge, delete |
+| **Auto-labelling** | Label new images with your own trained model, or with **text prompts** (YOLO-World) + **SAM** outlines when you have no model yet. Results go to a review queue and are not trained on until a person accepts them |
+| **Augmentation** | Presets (light / standard / heavy / top-down) or per-setting sliders, with a visual preview |
+| **Training** | YOLO11 / YOLOv8 in sizes nano → extra-large, pretrained or continued from your last version, early stopping, live mAP / precision / recall / loss charts, cancel (keeps best epoch), plain-language verdict and advice |
+| **Compute** | Training runs on **workers**: one on the local PC, any number on cloud GPUs. Pick "any", "local only" or "cloud only" per run. Jobs whose worker disappears are re-queued automatically |
+| **Models** | Version history with metrics, keep/delete, download `.pt`, test on any image (starts at the recommended threshold) |
+| **Evaluation** | Computed after every training run (or on demand for older versions): per-class AP50 / AP50-95 / precision / recall and object counts, the weakest class, a confusion matrix at the recommended threshold (correct, confused, missed, false alarms), the best confidence threshold by F1, precision–recall and threshold curves, time per image (preprocess / inference / postprocess, FPS), parameters, GFLOPs and file size |
+| **Images to review** | Per-image error analysis at the recommended threshold: the worst validation images with labels vs predictions (correct, false alarm, wrong class) and missed objects, filterable, one click into the editor |
+| **Live test** | Webcam or video file in the browser, detections drawn live with end-to-end FPS, model time and per-class counts |
+| **Export** | ONNX (+ sample inference script), NVIDIA TensorRT bundle (build + GPU-check scripts; also builds an engine when the worker has TensorRT), OpenVINO, NCNN, TFLite, Hailo-8 bundle (ONNX + calibration images + Model Zoo compile script) |
+
+## How it works
+
+```
+ Browser (React + TypeScript)
+        │  REST /api
+        ▼
+ API (FastAPI + SQLite) ── images, database, models on local disk
+        ▲  HTTP job protocol: claim · dataset · progress · upload · finish
+        │
+ GPU workers: this PC, or any cloud GPU in a container
+```
+
+- **API:** stores images on disk and metadata in SQLite. Heavy work never runs inside a request; it becomes a job.
+- **Workers:** claim jobs over HTTP, download a ready-made dataset, train with Ultralytics, stream one metrics row per
+  epoch (which doubles as heartbeat and cancel signal), and upload the weights. No shared disk or database, so the same
+  worker runs locally or on a rented GPU, and jobs from a lost worker are re-queued automatically.
+- **Interactive inference** (Magic tool, live test) runs on CPU in the API by default, so it never competes with a
+  training run for a single GPU.
+- **Frontend:** no UI or chart libraries; the labelling editor and charts are plain SVG and canvas.
+
+## How Retina compares
+
+Commercial and open-source tools cover the same ground, most of them with far more polish, team features and scale.
+Retina's niche is **everything on your own machine, end to end, in readable code**. Snapshot from the vendors' own
+pages, December 2026; plans and features change often, so check the linked pages before deciding.
+
+| | **Retina** | [Roboflow](https://roboflow.com) | [Ultralytics Platform](https://docs.ultralytics.com/platform/) | [CVAT](https://www.cvat.ai) | [Label Studio](https://labelstud.io) |
+|---|---|---|---|---|---|
+| **What it is** | Self-hosted label → train → evaluate → export | Cloud platform: label, train, deploy | Cloud platform: annotate, train, export, deploy | Labelling tool | Labelling tool |
+| **Where your images live** | Only on your machine | Roboflow cloud (inference can be self-hosted) | Ultralytics cloud; Enterprise "On Premise" keeps images on a local worker | Self-hosted or cloud | Self-hosted or cloud |
+| **Cost** | Free; your own hardware | Free tier with 10 credits/month; paid credits and plans ([pricing](https://roboflow.com/pricing)) | Free with signup credit; Pro about $29–30 per seat per month ([billing](https://docs.ultralytics.com/platform/account/billing)) | Open source; cloud plans from about $23/month | Open source; paid cloud and enterprise editions |
+| **AI-assisted labelling** | SAM click or box (Magic), text prompts (YOLO-World + SAM), your own model | SAM 3 Smart Select, batch Auto Label with SAM 3 or a trained model ([docs](https://docs.roboflow.com/datasets/annotate/annotate/ai-labeling)) | SAM Smart Annotation on cloud datasets, not on On Premise datasets ([docs](https://docs.ultralytics.com/platform/data/annotation)) | SAM 2 / SAM 3; built in on paid cloud plans, self-hosted via your own model functions | SAM / SAM 2 through the ML backend (points and rectangles) ([tutorial](https://labelstud.io/tutorials/segment_anything_model)) |
+| **Training** | YOLO11 / YOLOv8 on your GPU or any cloud GPU running the worker | Hosted training (RF-DETR, YOLO) | 20+ cloud GPU types, or local training that streams metrics to the platform | No (labelling only) | Not built in (ML-backend hooks) |
+| **Evaluation** | Per-class metrics, confusion matrix at the recommended threshold, PR / F1 curves, worst-images gallery | Model evaluation with a confusion matrix at the optimal threshold ([docs](https://docs.roboflow.com/models/evaluate/evaluate-trained-models)) | Training metrics and validation results | – | – |
+| **Export / deploy** | ONNX, TensorRT, OpenVINO, NCNN, TFLite, Hailo bundle; in-browser camera and video test | 40+ dataset formats; hosted API and self-hosted Inference | About 17–24 model formats (sources differ); deployment | Dataset formats | Dataset formats |
+| **Teams and scale** | Single user | Workspaces, collaboration | Seats, teams | Teams, review workflows | Teams |
+| **Source** | Open (this repo; uses AGPL-3.0 Ultralytics) | Platform closed; Inference and Supervision libraries open | Platform closed; YOLO library AGPL-3.0 | Open source | Open source |
+
+Notes: Roboflow states that commercial self-hosted use of YOLO models needs its Enterprise add-on. CVAT's
+built-in SAM 2 / SAM 3 auto-labelling is part of its paid cloud plans, while self-hosted CVAT can plug in models
+as auto-annotation functions. Neither labelling tool trains models.
+
+**When to use what**
+- **Roboflow or Ultralytics Platform:** a team that wants managed GPUs, hosted APIs and support, and is fine with images in the cloud.
+- **CVAT or Label Studio:** large labelling projects with many annotators, feeding your own training pipeline.
+- **Retina:** data that must stay on-site (factories, medical), training on hardware you already own, or a codebase you want to understand and change.
+
+## Tech stack
+
+Python · FastAPI · SQLAlchemy · PyTorch / CUDA · Ultralytics YOLO11 · Segment Anything (MobileSAM) · YOLO-World ·
+OpenCV · React 18 · TypeScript · Vite · Playwright (UI tests and demo recording) · Docker (cloud worker)
+
+## Credits and licences
+
+- Pill images: Ultralytics *medical-pills* dataset (AGPL-3.0).
+- Parcel images: *factory_package* on Roboflow Universe, revised by Ultralytics as *package-seg* (CC BY 4.0).
+- Bus and football photos: Ultralytics sample images (AGPL-3.0).
+- The crack image is procedurally generated for this showcase.
+- Built on [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) and [Segment Anything](https://segment-anything.com).
+
+© 2026 harshasanthapur. The text, screenshots and videos in this repository are shared for viewing only; all rights
+reserved. Third-party images remain under their own licences above.
