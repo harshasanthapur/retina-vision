@@ -30,7 +30,8 @@ train YOLO models on your own GPU, see exactly where a model fails, test it live
 - **Label by text:** no model yet? Type "person" or "parcel" and YOLO-World + SAM find and outline them.
 - **Distributed training:** YOLO11 / YOLOv8 on GPU workers (local or cloud) over a small HTTP job protocol, with live metrics and automatic recovery when a worker disappears.
 - **Evaluation that explains itself:** per-class accuracy, a confusion matrix at the deployment threshold, the recommended confidence threshold, speed and model size.
-- **Images to review:** the model's actual mistakes, labels vs predictions, one click from the editor.
+- **Images to review:** the model's actual mistakes, labels vs predictions. For each one you record who was wrong, the label or the model, and label fixes are linked to that decision.
+- **Data lineage:** every training run freezes its exact images, split and labels into a dataset version with a SHA-256 fingerprint. Each model shows the version it learned from, what has changed since, and can be re-scored on its original data or today's labels.
 - **Live test:** webcam or video in the browser, detections drawn in real time.
 - **Edge export:** ONNX, TensorRT, OpenVINO, NCNN, TFLite and a Hailo-8 compile bundle.
 
@@ -54,6 +55,25 @@ train YOLO models on your own GPU, see exactly where a model fails, test it live
 
 <p align="center"><img src="media/gallery.png" alt="Images to review" width="100%"><br>
 <b>Images to review</b>: labels in white, predictions dashed (green correct, red false alarm, amber wrong class).</p>
+
+### Data lineage and review
+
+When the model and a label disagree, someone has to decide which one is wrong, and later you need to know which
+labels a model actually saw. Retina keeps that record.
+
+<p align="center"><img src="media/review.png" alt="Images to review with label wrong / model wrong / unsure decisions" width="100%"><br>
+<b>Decide who was wrong</b>: "Label wrong" opens the editor and links the fix to the decision; "Model wrong" confirms the label.</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="media/lineage.png" alt="Model trained on dataset v1"><br><b>Lineage</b>: the dataset version and fingerprint a model trained on, and whether labels changed since. Download that exact data with a script that verifies the hash.</td>
+    <td width="50%"><img src="media/rescore.png" alt="Evaluation history on training data and current labels"><br><b>Re-score</b>: on the frozen training data (reproducible) or on today's labels for the same images, side by side.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="media/history.png" alt="History page with dataset versions"><br><b>History</b>: every dataset version, which models used it and what changed since; plus the review decision log and all label changes.</td>
+    <td width="50%" align="center"><img src="media/label_history.png" alt="Label history of one image" width="62%"><br><b>Label history</b>: every edit is appended, never overwritten. Preview an earlier state on the image and restore it.</td>
+  </tr>
+</table>
 
 <table>
   <tr>
@@ -104,7 +124,10 @@ A coin and a bottle cap taken for pills: exactly the images to label more of bef
 | **Compute** | Training runs on **workers**: one on the local PC, any number on cloud GPUs. Pick "any", "local only" or "cloud only" per run. Jobs whose worker disappears are re-queued automatically |
 | **Models** | Version history with metrics, keep/delete, download `.pt`, test on any image (starts at the recommended threshold) |
 | **Evaluation** | Computed after every training run (or on demand for older versions): per-class AP50 / AP50-95 / precision / recall and object counts, the weakest class, a confusion matrix at the recommended threshold (correct, confused, missed, false alarms), the best confidence threshold by F1, precision–recall and threshold curves, time per image (preprocess / inference / postprocess, FPS), parameters, GFLOPs and file size |
-| **Images to review** | Per-image error analysis at the recommended threshold: the worst validation images with labels vs predictions (correct, false alarm, wrong class) and missed objects, filterable, one click into the editor |
+| **Images to review** | Per-image error analysis at the recommended threshold: the worst validation images with labels vs predictions (correct, false alarm, wrong class) and missed objects, filterable. For each image you record **who was wrong**: *label wrong* (opens the editor; the fix is linked to the decision), *model wrong* or *unsure* |
+| **Dataset versions** | Starting a training run **freezes the data**: every image (id + file SHA-256), its split and its labels, hashed into one SHA-256. Each model shows the version it trained on and what has changed in the labels since. Any version downloads with a manifest and a script that verifies the hash. Deleted images are kept by hash so old versions stay rebuildable |
+| **Re-scoring** | Score a model again on its **exact training data** (reproducible) or on **today's labels** for the same validation images, and compare both in the evaluation history |
+| **Label history** | Every change to an image's labels (editor, review fix, auto-label, bulk action, class merge or delete, restore) is appended with author and note. Preview any earlier state on the image and restore it. A **History** page lists dataset versions, the review decision log and all label changes |
 | **Live test** | Webcam or video file in the browser, detections drawn live with end-to-end FPS, model time and per-class counts |
 | **Export** | ONNX (+ sample inference script), NVIDIA TensorRT bundle (build + GPU-check scripts; also builds an engine when the worker has TensorRT), OpenVINO, NCNN, TFLite, Hailo-8 bundle (ONNX + calibration images + Model Zoo compile script) |
 
@@ -141,10 +164,11 @@ pages, December 2026; plans and features change often, so check the linked pages
 | **Cost** | Free; your own hardware | Free tier with 10 credits/month; paid credits and plans ([pricing](https://roboflow.com/pricing)) | Free with signup credit; Pro about $29–30 per seat per month ([billing](https://docs.ultralytics.com/platform/account/billing)) | Open source; cloud plans from about $23/month | Open source; paid cloud and enterprise editions |
 | **AI-assisted labelling** | SAM click or box (Magic), text prompts (YOLO-World + SAM), your own model | SAM 3 Smart Select, batch Auto Label with SAM 3 or a trained model ([docs](https://docs.roboflow.com/datasets/annotate/annotate/ai-labeling)) | SAM Smart Annotation on cloud datasets, not on On Premise datasets ([docs](https://docs.ultralytics.com/platform/data/annotation)) | SAM 2 / SAM 3; built in on paid cloud plans, self-hosted via your own model functions | SAM / SAM 2 through the ML backend (points and rectangles) ([tutorial](https://labelstud.io/tutorials/segment_anything_model)) |
 | **Training** | YOLO11 / YOLOv8 on your GPU or any cloud GPU running the worker | Hosted training (RF-DETR, YOLO) | 20+ cloud GPU types, or local training that streams metrics to the platform | No (labelling only) | Not built in (ML-backend hooks) |
-| **Evaluation** | Per-class metrics, confusion matrix at the recommended threshold, PR / F1 curves, worst-images gallery | Model evaluation with a confusion matrix at the optimal threshold ([docs](https://docs.roboflow.com/models/evaluate/evaluate-trained-models)) | Training metrics and validation results | – | – |
+| **Evaluation** | Per-class metrics, confusion matrix at the recommended threshold, PR / F1 curves, worst-images gallery with logged "label wrong / model wrong" decisions |
+| **Data lineage** | Every model tied to a hashed, downloadable dataset version; per-image label history; re-score on training data or current labels | Model evaluation with a confusion matrix at the optimal threshold ([docs](https://docs.roboflow.com/models/evaluate/evaluate-trained-models)) | Training metrics and validation results | – | – |
 | **Export / deploy** | ONNX, TensorRT, OpenVINO, NCNN, TFLite, Hailo bundle; in-browser camera and video test | 40+ dataset formats; hosted API and self-hosted Inference | About 17–24 model formats (sources differ); deployment | Dataset formats | Dataset formats |
 | **Teams and scale** | Single user | Workspaces, collaboration | Seats, teams | Teams, review workflows | Teams |
-| **Source** | Open (this repo; uses AGPL-3.0 Ultralytics) | Platform closed; Inference and Supervision libraries open | Platform closed; YOLO library AGPL-3.0 | Open source | Open source |
+| **Source** | Private, available on request (built on AGPL-3.0 Ultralytics) | Platform closed; Inference and Supervision libraries open | Platform closed; YOLO library AGPL-3.0 | Open source | Open source |
 
 Notes: Roboflow states that commercial self-hosted use of YOLO models needs its Enterprise add-on. CVAT's
 built-in SAM 2 / SAM 3 auto-labelling is part of its paid cloud plans, while self-hosted CVAT can plug in models
