@@ -32,6 +32,7 @@ train YOLO models on your own GPU, see exactly where a model fails, test it live
 - **Evaluation that explains itself:** per-class accuracy, a confusion matrix at the deployment threshold, the recommended confidence threshold, speed and model size.
 - **Images to review:** the model's actual mistakes, labels vs predictions. For each one you record who was wrong, the label or the model, and label fixes are linked to that decision.
 - **Data lineage:** every training run freezes its exact images, split and labels into a dataset version with a SHA-256 fingerprint. Each model shows the version it learned from, what has changed since, and can be re-scored on its original data or today's labels.
+- **AI check:** a vision-language model (CLIP) indexes every image on your GPU. Search the dataset by text or find similar images, catch duplicate photos split across train and val, and get a second opinion on every label's consistency, all without images leaving the machine.
 - **Live test:** webcam or video in the browser, detections drawn in real time.
 - **Edge export:** ONNX, TensorRT, OpenVINO, NCNN, TFLite and a Hailo-8 compile bundle.
 
@@ -55,6 +56,21 @@ train YOLO models on your own GPU, see exactly where a model fails, test it live
 
 <p align="center"><img src="media/gallery.png" alt="Images to review" width="100%"><br>
 <b>Images to review</b>: labels in white, predictions dashed (green correct, red false alarm, amber wrong class).</p>
+
+### AI check
+
+A vision-language model (CLIP) runs on the GPU worker, on your own machine. It suggests; a person decides.
+
+<table>
+  <tr>
+    <td width="50%"><img src="media/ai_search.png" alt="Search images by text"><br><b>Find images by description</b>, or images similar to the one you are labelling, to label more of what the model gets wrong.</td>
+    <td width="50%"><img src="media/ai_duplicates.png" alt="Near-duplicate frames split across train and val"><br><b>Duplicates and leakage</b>: here 18 frames of one scene were split across train and val, so the model was partly tested on copies of its training images. New training runs keep each group together.</td>
+  </tr>
+</table>
+
+<p align="center"><img src="media/ai_labels.png" alt="Label consistency check" width="100%"><br>
+<b>Label consistency</b>: every label is compared with how the rest of its class looks; outliers go to review with a hint of what they resemble.
+On the pill example it caught 4 of 4 planted boxes on background, but only 1 of 5 half-shifted boxes (the model-based "Images to review" catches those), and most other flags were real but unusual-looking pills.</p>
 
 ### Data lineage and review
 
@@ -125,6 +141,7 @@ A coin and a bottle cap taken for pills: exactly the images to label more of bef
 | **Models** | Version history with metrics, keep/delete, download `.pt`, test on any image (starts at the recommended threshold) |
 | **Evaluation** | Computed after every training run (or on demand for older versions): per-class AP50 / AP50-95 / precision / recall and object counts, the weakest class, a confusion matrix at the recommended threshold (correct, confused, missed, false alarms), the best confidence threshold by F1, precision–recall and threshold curves, time per image (preprocess / inference / postprocess, FPS), parameters, GFLOPs and file size |
 | **Images to review** | Per-image error analysis at the recommended threshold: the worst validation images with labels vs predictions (correct, false alarm, wrong class) and missed objects, filterable. For each image you record **who was wrong**: *label wrong* (opens the editor; the fix is linked to the decision), *model wrong* or *unsure* |
+| **AI check** | CLIP (vision-language model) indexes every image on the worker GPU. **Search by text** or find **similar images**; detect **identical and near-duplicate images** and copies split across train and val (training snapshots keep each group in one split); **label consistency** flags labels that look unlike the rest of their class, decided in the same review flow as model disagreements |
 | **Dataset versions** | Starting a training run **freezes the data**: every image (id + file SHA-256), its split and its labels, hashed into one SHA-256. Each model shows the version it trained on and what has changed in the labels since. Any version downloads with a manifest and a script that verifies the hash. Deleted images are kept by hash so old versions stay rebuildable |
 | **Re-scoring** | Score a model again on its **exact training data** (reproducible) or on **today's labels** for the same validation images, and compare both in the evaluation history |
 | **Label history** | Every change to an image's labels (editor, review fix, auto-label, bulk action, class merge or delete, restore) is appended with author and note. Preview any earlier state on the image and restore it. A **History** page lists dataset versions, the review decision log and all label changes |
@@ -165,7 +182,8 @@ pages, December 2026; plans and features change often, so check the linked pages
 | **AI-assisted labelling** | SAM click or box (Magic), text prompts (YOLO-World + SAM), your own model | SAM 3 Smart Select, batch Auto Label with SAM 3 or a trained model ([docs](https://docs.roboflow.com/datasets/annotate/annotate/ai-labeling)) | SAM Smart Annotation on cloud datasets, not on On Premise datasets ([docs](https://docs.ultralytics.com/platform/data/annotation)) | SAM 2 / SAM 3; built in on paid cloud plans, self-hosted via your own model functions | SAM / SAM 2 through the ML backend (points and rectangles) ([tutorial](https://labelstud.io/tutorials/segment_anything_model)) |
 | **Training** | YOLO11 / YOLOv8 on your GPU or any cloud GPU running the worker | Hosted training (RF-DETR, YOLO) | 20+ cloud GPU types, or local training that streams metrics to the platform | No (labelling only) | Not built in (ML-backend hooks) |
 | **Evaluation** | Per-class metrics, confusion matrix at the recommended threshold, PR / F1 curves, worst-images gallery with logged "label wrong / model wrong" decisions |
-| **Data lineage** | Every model tied to a hashed, downloadable dataset version; per-image label history; re-score on training data or current labels | Model evaluation with a confusion matrix at the optimal threshold ([docs](https://docs.roboflow.com/models/evaluate/evaluate-trained-models)) | Training metrics and validation results | – | – |
+| **Data lineage** | Every model tied to a hashed, downloadable dataset version; per-image label history; re-score on training data or current labels |
+| **Dataset search and QA** | Text and similar-image search, duplicate and train/val leakage detection, label-consistency check (CLIP, local) | Model evaluation with a confusion matrix at the optimal threshold ([docs](https://docs.roboflow.com/models/evaluate/evaluate-trained-models)) | Training metrics and validation results | – | – |
 | **Export / deploy** | ONNX, TensorRT, OpenVINO, NCNN, TFLite, Hailo bundle; in-browser camera and video test | 40+ dataset formats; hosted API and self-hosted Inference | About 17–24 model formats (sources differ); deployment | Dataset formats | Dataset formats |
 | **Teams and scale** | Single user | Workspaces, collaboration | Seats, teams | Teams, review workflows | Teams |
 | **Source** | Private, available on request (built on AGPL-3.0 Ultralytics) | Platform closed; Inference and Supervision libraries open | Platform closed; YOLO library AGPL-3.0 | Open source | Open source |
@@ -181,7 +199,7 @@ as auto-annotation functions. Neither labelling tool trains models.
 
 ## Tech stack
 
-Python · FastAPI · SQLAlchemy · PyTorch / CUDA · Ultralytics YOLO11 · Segment Anything (MobileSAM) · YOLO-World ·
+Python · FastAPI · SQLAlchemy · PyTorch / CUDA · Ultralytics YOLO11 · Segment Anything (MobileSAM) · YOLO-World · CLIP ·
 OpenCV · React 18 · TypeScript · Vite · Playwright (UI tests and demo recording) · Docker (cloud worker)
 
 ## Credits and licences
@@ -190,7 +208,7 @@ OpenCV · React 18 · TypeScript · Vite · Playwright (UI tests and demo record
 - Parcel images: *factory_package* on Roboflow Universe, revised by Ultralytics as *package-seg* (CC BY 4.0).
 - Bus and football photos: Ultralytics sample images (AGPL-3.0).
 - The crack image is procedurally generated for this showcase.
-- Built on [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) and [Segment Anything](https://segment-anything.com).
+- Built on [Ultralytics YOLO](https://github.com/ultralytics/ultralytics), [Segment Anything](https://segment-anything.com) and [OpenAI CLIP](https://github.com/openai/CLIP) (MIT).
 
 © 2026 harshasanthapur. The text, screenshots and videos in this repository are shared for viewing only; all rights
 reserved. Third-party images remain under their own licences above.
