@@ -150,23 +150,106 @@ A coin and a bottle cap taken for pills: exactly the images to label more of bef
 
 ## How it works
 
-```
- Browser (React + TypeScript)
-        │  REST /api
-        ▼
- API (FastAPI + SQLite) ── images, database, models on local disk
-        ▲  HTTP job protocol: claim · dataset · progress · upload · finish
-        │
- GPU workers: this PC, or any cloud GPU in a container
+**Components.** One API, any number of GPU workers, everything stored on local disk.
+
+```mermaid
+flowchart TB
+  subgraph UI["Browser: React + TypeScript"]
+    direction LR
+    P1["Dataset · Classes · Label<br/>SVG editor + Magic tool"]
+    P2["Auto-label · Train<br/>live charts"]
+    P3["Test & deploy<br/>evaluation · live camera"]
+    P4["AI check · History"]
+  end
+
+  subgraph RT["API: FastAPI endpoints"]
+      direction LR
+      R1["Projects & labels"]
+      R2["Jobs: train · evaluate<br/>export · auto-label"]
+      R3["Lineage · label history<br/>reviews"]
+      R4["AI check: search<br/>duplicates · label report"]
+  end
+  subgraph CORE["API core"]
+      direction LR
+      V["Versioning<br/>snapshots · SHA-256 · revisions"]
+      CPU["Quick models on CPU<br/>SAM clicks · YOLO test · CLIP text"]
+      Q[["Job queue<br/>atomic claim · stale requeue"]]
+      WP["Worker protocol<br/>claim · dataset · progress · artifact · finish"]
+  end
+
+  subgraph ST["Local disk: data/"]
+    direction LR
+    DB[("SQLite<br/>projects · images · labels · jobs<br/>model versions · dataset versions<br/>label revisions · review decisions")]
+    IMG[("Images<br/>deleted ones kept by hash")]
+    ART[("Artifacts<br/>weights · exports · CLIP index")]
+  end
+
+  subgraph WK["GPU workers: this PC or cloud (Docker)"]
+    direction LR
+    H["Jobs: train · evaluate · export<br/>autolabel · zero-shot label<br/>embed · label_check"]
+    M["YOLO11 / v8 · YOLO-World<br/>SAM · CLIP"]
+    H --- M
+  end
+
+  UI -- "REST /api" --> RT
+  RT --> CORE
+  CORE --> ST
+  WK -- "HTTP + worker token" --> CORE
 ```
 
-- **API:** stores images on disk and metadata in SQLite. Heavy work never runs inside a request; it becomes a job.
-- **Workers:** claim jobs over HTTP, download a ready-made dataset, train with Ultralytics, stream one metrics row per
-  epoch (which doubles as heartbeat and cancel signal), and upload the weights. No shared disk or database, so the same
-  worker runs locally or on a rented GPU, and jobs from a lost worker are re-queued automatically.
-- **Interactive inference** (Magic tool, live test) runs on CPU in the API by default, so it never competes with a
-  training run for a single GPU.
-- **Frontend:** no UI or chart libraries; the labelling editor and charts are plain SVG and canvas.
+- **API**: stores images on disk and metadata in SQLite. Heavy work never runs inside a request;
+  it becomes a job in a queue. Quick, interactive models (Magic tool clicks, test predictions, the CLIP text encoder for
+  search) run on CPU in the API, so they never compete with a training run for a single GPU.
+- **Workers**: claim jobs over HTTP with a shared token, download what the job needs, and
+  upload results. No shared disk or database, so the same worker runs on this PC or a rented cloud GPU. Claims are
+  atomic, so many workers can share one queue, and a job whose worker goes silent is re-queued automatically.
+- **Versioning**: starting a training run freezes the data as a dataset version (every image's file hash, split and
+  labels, hashed with SHA-256). Label edits are appended to a history, never overwritten; deleted images are kept by hash.
+- **AI check**: the worker turns every image into a CLIP vector (the index); search, duplicate detection and the label
+  consistency check all use it.
+- **Frontend**: React + TypeScript with no UI or chart libraries; the labelling editor and charts are plain SVG and canvas.
+
+**A training run, step by step.**
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as Browser
+  participant A as API
+  participant D as SQLite + disk
+  participant W as GPU worker
+  U->>A: Start training
+  A->>D: Freeze dataset version: images, split, labels, SHA-256
+  Note over A,D: Duplicate groups stay in one split. Later label edits do not leak into this run.
+  A->>D: Queue the job, linked to that version
+  W->>A: claim (with the job kinds it can run)
+  A-->>W: job
+  W->>A: download dataset.zip
+  A-->>W: built from the frozen manifest
+  loop every epoch
+    W->>A: progress: one metrics row (also the heartbeat)
+    A-->>W: cancel or carry on
+  end
+  W->>A: upload best.pt and evaluation details
+  W->>A: finish
+  A->>D: New model version, linked to its dataset version
+  U->>A: Later: re-score on the training data or on today's labels
+```
+
+**The data-quality loop.** Every disagreement ends in a logged decision, and every fix lands in the label history and the next dataset version.
+
+```mermaid
+flowchart LR
+  L["Label<br/>manual · Magic · auto-label"] --> T["Train<br/>freezes a dataset version"]
+  T --> E["Images to review<br/>model vs label"]
+  L --> C["AI check<br/>duplicates · label consistency"]
+  E --> D{"Who was wrong?"}
+  C --> D
+  D -- "label wrong" --> F["Fix in the editor<br/>linked to the decision"]
+  D -- "label is fine" --> K["Decision logged"]
+  F --> H["Label history<br/>append-only"]
+  H --> T
+```
 
 ## How Retina compares
 
